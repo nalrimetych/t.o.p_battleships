@@ -1,0 +1,32 @@
+* {
+	margin: 0;
+	padding: 0;
+	box-sizing: border-box;
+}
+
+body {
+	height: 100vh;
+	display: flex;
+	justify-content: space-around;
+	align-items: center;
+}
+
+.p1_board,
+.p2_board {
+	position: relative;
+	display: grid;
+	grid-template-columns: repeat(10, 40px);
+	grid-template-rows: repeat(10, 40px);
+}
+
+.p1_board div,
+.p2_board div {
+	height: 40px;
+	width: 40px;
+	border: 1px solid black;
+}
+
+.ship {
+	position: absolute;
+	pointer-events: none;
+}
