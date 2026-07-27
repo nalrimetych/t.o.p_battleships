@@ -3,7 +3,7 @@ import HtmlWebpackPlugin from "html-webpack-plugin";
 
 export default {
   mode: "development",
-  entry: "./src/game.js",
+  entry: "./src/dom.js",
   output: {
     filename: "main.js",
     path: path.resolve(import.meta.dirname, "dist"),

@@ -37,13 +37,13 @@ function GameBoard() {
 		return true;
 	}
 
-	function receiveAttack(x, y) {
-		if (!placed_cells.has(JSON.stringify([x, y]))) {
-			missed_shots.add(JSON.stringify([x, y]));
+	function receiveAttack(y, x) {
+		if (!placed_cells.has(JSON.stringify([y, x]))) {
+			missed_shots.add(JSON.stringify([y, x]));
 			return false;
 		}
 
-		let hit_ship = placed_cells.get(JSON.stringify([x, y]));
+		let hit_ship = placed_cells.get(JSON.stringify([y, x]));
 		hit_ship.hit();
 		return true;
 	}

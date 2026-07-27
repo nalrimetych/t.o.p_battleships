@@ -1,6 +1,7 @@
-import "./styles.css";
+import './styles.css';
+import Game from './game.js';
 
-function BoardDOM(boardSelector) {
+function BoardDOM(boardSelector, player) {
 	let board = document.querySelector(boardSelector);
 
 	let cells = [];
@@ -18,7 +19,9 @@ function BoardDOM(boardSelector) {
 		}
 	}
 
-	async function displayBoard(positions) {
+	async function displayBoard() {
+		let positions = player.board.getPositions();
+
 		let ships_positions = {
 			'carrier':     [],
 			'battleship':  [],
@@ -73,7 +76,7 @@ function BoardDOM(boardSelector) {
 		});
 	}
 
-	function boardInit(gameState, player) {
+	function boardInit(gameState) {
 		board.addEventListener('click', (e) => {
 			const cell = e.target.closest('div');
 			if (!cell || !board.contains(cell) || cell == board) return;
@@ -82,15 +85,19 @@ function BoardDOM(boardSelector) {
 			let misses = player.board.getMisses();
 
 
-			const y = e.target.dataset.y;
-			const x = e.target.dataset.x;
+			const y = Number(e.target.dataset.y);
+			const x = Number(e.target.dataset.x);
+
+			player.board.receiveAttack(y, x);
 		
-			console.log(gameState.curr.type + " attacked " + y + " " + x + " cell");
 			e.target.style.backgroundColor = 'rgb(255, 0, 0, 0.5)';
 			e.target.style.zIndex = 1000;		
 
 			[gameState.curr, gameState.next] = [gameState.next, gameState.curr];
 			
+			if (player.board.shipsAllSunk()) {
+				console.log(player.type + "'s ships are all sunk");
+			}
 		});
 	}
 
@@ -100,4 +107,22 @@ function BoardDOM(boardSelector) {
 	};
 }
 
-export default BoardDOM;
+let game = Game();
+
+let playerDOM = BoardDOM('.p1_board', game.p1);
+let computahDOM = BoardDOM('.p2_board', game.p2);
+
+playerDOM.boardInit(game.gameState);
+computahDOM.boardInit(game.gameState);
+
+playerDOM.displayBoard();
+computahDOM.displayBoard();
+
+
+
+
+
+
+
+
+
