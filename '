@@ -1,0 +1,153 @@
+import './styles.css';
+import Game from './game.js';
+
+async function BoardDOM(boardSelector, player) {
+	let board = document.querySelector(boardSelector);
+
+	let ships_images = {
+		'carrier':     (await import('./carrier.jpg')).default,
+		'battleship':  (await import('./battleship.jpg')).default,
+		'destroyer':   (await import('./destroyer.jpg')).default,
+		'submarine':   (await import('./submarine.jpg')).default,
+		'patrol_boat': (await import('./patrol_boat.jpg')).default,
+	};
+
+	let cells = [];
+
+	for (let i=0; i<10; i++) {
+		for (let j=0; j<10; j++) {
+			let div = document.createElement('div');
+			
+			div.dataset.y = i;
+			div.dataset.x = j;
+
+			board.appendChild(div);
+
+			cells.push(div);
+		}
+	}
+
+	function displayBoard(fog) {
+		let positions = player.board.getPositions();
+
+		let ships_positions = {
+			'carrier':     [],
+			'battleship':  [],
+			'destroyer':   [],
+			'submarine':   [],
+			'patrol_boat': [],
+		};
+
+		cells.forEach(cell => {
+			const key = JSON.stringify([
+				Number(cell.dataset.y),
+				Number(cell.dataset.x),
+			]);
+			if (!positions.has(key)) {
+				return;
+			}
+			let ship_type = positions.get(key).type;
+			ships_positions[ship_type].push([
+				Number(cell.dataset.y),
+				Number(cell.dataset.x),
+			]);
+		});
+	
+		const CELL_SIZE = 40;
+		let placed_ships = player.board.getShips();
+		Object.entries(ships_positions).forEach(([type, coords]) => {
+			if (fog && !placed_ships.get(type).isSunk()) return;
+			const horizontal = coords[0][0] == coords[1][0] ? true : false;
+			const length = coords.length;
+			let head_coords = coords[0];
+			const ship = document.createElement('img');
+			ship.src = ships_images[type];
+			ship.classList.add('ship');
+			ship.style.left = `${head_coords[1] * CELL_SIZE}px`;
+			ship.style.top = `${head_coords[0] * CELL_SIZE}px`;
+
+			if (horizontal) {
+				ship.style.width = `${length * CELL_SIZE}px`;
+				ship.style.height = `${CELL_SIZE}px`;
+			} else {
+				ship.style.height = `${length * CELL_SIZE}px`;
+				ship.style.width = `${CELL_SIZE}px`;
+			}
+
+			board.appendChild(ship);
+		});
+	}
+
+	function boardInit(gameState, fog) {
+		board.addEventListener('click', (e) => {
+			if (gameState.isOver) return;
+			const cell = e.target.closest('div');
+			if (!cell || !board.contains(cell) || cell == board) return;
+			if (gameState.curr == player) return;
+			
+			let misses = player.board.getMisses();
+
+			const y = Number(e.target.dataset.y);
+			const x = Number(e.target.dataset.x);
+
+			if (misses.has(JSON.stringify([y, x]))) {
+				console.log('ahmed');
+				return;
+			}
+
+			let hit = player.board.receiveAttack(y, x);
+			
+			if (hit) {
+				e.target.style.backgroundColor = 'rgb(255, 0, 0, 0.5)';
+				e.target.style.zIndex = 1000;		
+			} else {
+				let miss_mark = document.createElement('p');
+				miss_mark.textContent = 'X';
+				miss_mark.classList.add('miss_mark');
+				miss_mark.style.fontSize = '25px';
+				e.target.appendChild(miss_mark);
+			}
+
+			[gameState.curr, gameState.next] = [gameState.next, gameState.curr];
+
+			if (fog) {
+				displayBoard(fog);
+			}
+			
+			if (player.board.shipsAllSunk()) {
+				gameOver(gameState);	
+			}
+		});
+	}
+
+	function gameOver(gameState) {
+		let game_over = document.querySelector('.game_over');
+		game_over.classList.add('active');
+		gameState.isOver = true;
+	}
+
+	return {
+		displayBoard,
+		boardInit,
+	};
+}
+
+let game = Game();
+
+let playerDOM = await BoardDOM('.p1_board', game.p1);
+let computahDOM = await BoardDOM('.p2_board', game.p2);
+
+playerDOM.boardInit(game.gameState, false);
+computahDOM.boardInit(game.gameState, true);
+
+playerDOM.displayBoard(false);
+computahDOM.displayBoard(true);
+
+
+
+
+
+
+
+
+

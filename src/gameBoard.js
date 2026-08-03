@@ -2,7 +2,17 @@ import Ship from './ship.js';
 
 function GameBoard() {
 	let missed_shots = new Set();
+	let hit_shots    = new Set();
 	let placed_cells = new Map();
+	let placed_ships = new Map();
+
+	function reset() {
+		missed_shots = new Set();
+        hit_shots    = new Set();
+        placed_cells = new Map();
+        placed_ships = new Map();
+	}
+
 
 	function placeShip(type, coords, horizontal, imageSrc) {
 		let length;
@@ -30,7 +40,7 @@ function GameBoard() {
 			throw new Error(error.message);
 		}
 		
-
+		placed_ships.set(type, new_ship);
 		coords.forEach( coord => {
 			placed_cells.set(JSON.stringify(coord), new_ship);
 		});
@@ -45,6 +55,7 @@ function GameBoard() {
 
 		let hit_ship = placed_cells.get(JSON.stringify([y, x]));
 		hit_ship.hit();
+		hit_shots.add(JSON.stringify([y, x]));
 		return true;
 	}
 
@@ -61,12 +72,23 @@ function GameBoard() {
 		return missed_shots;
 	}
 
+	function getHits() {
+		return hit_shots;
+	}
+
+	function getShips() {
+		return placed_ships;
+	}
+
 	return {
 		placeShip,
 		receiveAttack,
 		shipsAllSunk,
 		getPositions,
 		getMisses,
+		getShips,
+		getHits,
+		reset,
 	};
 }
 

@@ -1,6 +1,14 @@
 import './styles.css';
 import Game from './game.js';
 
+let ships_images = {
+	'carrier':     (await import('./carrier.jpg')).default,
+	'battleship':  (await import('./battleship.jpg')).default,
+	'destroyer':   (await import('./destroyer.jpg')).default,
+	'submarine':   (await import('./submarine.jpg')).default,
+	'patrol_boat': (await import('./patrol_boat.jpg')).default,
+};
+
 function BoardDOM(boardSelector, player) {
 	let board = document.querySelector(boardSelector);
 
@@ -19,7 +27,18 @@ function BoardDOM(boardSelector, player) {
 		}
 	}
 
-	async function displayBoard() {
+	function displayBoard(fog) {
+		cells.forEach(cell => {
+			cell.style.backgroundColor = '';
+			cell.style.zIndex = '';
+			cell.querySelectorAll('.miss_mark').forEach(m => m.remove());
+		});
+
+		board.querySelectorAll('.ship').forEach(ship => ship.remove());
+
+
+
+
 		let positions = player.board.getPositions();
 
 		let ships_positions = {
@@ -30,31 +49,39 @@ function BoardDOM(boardSelector, player) {
 			'patrol_boat': [],
 		};
 
-		let ships_images = {
-			'carrier':     (await import('./carrier.jpg')).default,
-			'battleship':  (await import('./battleship.jpg')).default,
-			'destroyer':   (await import('./destroyer.jpg')).default,
-			'submarine':   (await import('./submarine.jpg')).default,
-			'patrol_boat': (await import('./patrol_boat.jpg')).default,
-		};
+		let hits = player.board.getHits();
+		let misses = player.board.getMisses();
 
 		cells.forEach(cell => {
-			const key = JSON.stringify([
-				Number(cell.dataset.y),
-				Number(cell.dataset.x),
-			]);
+			let y = Number(cell.dataset.y);
+			let x = Number(cell.dataset.x);
+			const key = JSON.stringify([y, x]);
+
+			if (misses.has(key) && cell.querySelector('.miss_mark') == null) {
+				let miss_mark = document.createElement('p');
+				miss_mark.textContent = 'X';
+				miss_mark.classList.add('miss_mark');
+				miss_mark.style.fontSize = '25px';
+				cell.appendChild(miss_mark);
+				return;
+			}
+
 			if (!positions.has(key)) {
 				return;
 			}
 			let ship_type = positions.get(key).type;
-			ships_positions[ship_type].push([
-				Number(cell.dataset.y),
-				Number(cell.dataset.x),
-			]);
+			ships_positions[ship_type].push([y, x]);
+
+			if (hits.has(key)) {
+				cell.style.backgroundColor = 'rgb(255, 0, 0, 0.5)';
+				cell.style.zIndex = 1000;		
+			}
 		});
 	
 		const CELL_SIZE = 40;
+		let placed_ships = player.board.getShips();
 		Object.entries(ships_positions).forEach(([type, coords]) => {
+			if (fog && !placed_ships.get(type).isSunk()) return;
 			const horizontal = coords[0][0] == coords[1][0] ? true : false;
 			const length = coords.length;
 			let head_coords = coords[0];
@@ -76,53 +103,81 @@ function BoardDOM(boardSelector, player) {
 		});
 	}
 
-	function boardInit(gameState) {
+	function boardInit(gameState, fog) {
 		board.addEventListener('click', (e) => {
+			if (gameState.isOver) return;
 			const cell = e.target.closest('div');
 			if (!cell || !board.contains(cell) || cell == board) return;
 			if (gameState.curr == player) return;
 			
 			let misses = player.board.getMisses();
-
+			let hits   = player.board.getHits();
 
 			const y = Number(e.target.dataset.y);
 			const x = Number(e.target.dataset.x);
 
-			player.board.receiveAttack(y, x);
-		
-			e.target.style.backgroundColor = 'rgb(255, 0, 0, 0.5)';
-			e.target.style.zIndex = 1000;		
+			if (misses.has(JSON.stringify([y, x])) || 
+				hits.has(JSON.stringify([y, x]))) return;
 
+			player.board.receiveAttack(y, x);
+			
 			[gameState.curr, gameState.next] = [gameState.next, gameState.curr];
+
+			displayBoard(fog);
 			
 			if (player.board.shipsAllSunk()) {
-				console.log(player.type + "'s ships are all sunk");
+				gameOver(gameState);	
 			}
 		});
 	}
 
+	function boardReset() {
+		player.board.reset();
+	}
+
+
 	return {
 		displayBoard,
 		boardInit,
+		boardReset,
 	};
 }
 
+function gameOver() {
+	let game_over = document.querySelector('.game_over');
+	game_over.classList.add('active');
+	game.gameState.isOver = true;
+}
+
 let game = Game();
+game.populateTemporary();
 
 let playerDOM = BoardDOM('.p1_board', game.p1);
 let computahDOM = BoardDOM('.p2_board', game.p2);
 
-playerDOM.boardInit(game.gameState);
-computahDOM.boardInit(game.gameState);
+playerDOM.boardInit(game.gameState, false);
+computahDOM.boardInit(game.gameState, true);
 
-playerDOM.displayBoard();
-computahDOM.displayBoard();
-
-
+playerDOM.displayBoard(false);
+computahDOM.displayBoard(true);
 
 
+let restart = document.querySelector('.restart');
+restart.addEventListener('click', (e) => {
+	let game_over = document.querySelector('.game_over');
+	game_over.classList.remove('active');
+	
+	playerDOM.boardReset();
+	computahDOM.boardReset();
 
-
+	game.populateTemporary();
+	game.gameState.isOver = false;
+	game.gameState.curr = game.p1;
+	game.gameState.next = game.p2;
+	
+	playerDOM.displayBoard(false);
+	computahDOM.displayBoard(true);
+});
 
 
 
