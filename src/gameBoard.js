@@ -14,7 +14,7 @@ function GameBoard() {
 	}
 
 
-	function placeShip(type, coords, horizontal, imageSrc) {
+	function placeShip(type, coords) {
 		let length;
 		switch (type) {
 			case 'carrier':
@@ -56,6 +56,61 @@ function GameBoard() {
 		let hit_ship = placed_cells.get(JSON.stringify([y, x]));
 		hit_ship.hit();
 		hit_shots.add(JSON.stringify([y, x]));
+		return true;
+	}
+
+	function getRandomNumber(min, max) {
+		return Math.floor(Math.random() * (max - min + 1)) + min;
+	}
+
+	function checkParkingSpot(horizontal, y, x, length) {
+		for (let i=0; i<length; i++) {
+			if (placed_cells.has(JSON.stringify( horizontal ? [y, x + i] : [y + i, x] ))) return true
+		}
+	}
+
+	function randomShipPlacement() {
+		let shipsToPlace = [
+			{type:'carrier',     length: 5},
+			{type:'battleship',  length: 4},
+			{type:'destroyer',   length: 3},
+			{type:'submarine',   length: 3},
+			{type:'patrol_boat', length: 2}
+		];
+
+		for (const ship in shipsToPlace) {
+			let horizontal = !!getRandomNumber(0, 1);
+
+			let y = getRandomNumber(0, 10 - ship.length);
+			let x = getRandomNumber(0, 10 - ship.length);
+		
+			while (checkParkingSpot(horizontal, y, x, ship.length)) {
+				let y = getRandomNumber(0, 10 - ship.length);
+				let x = getRandomNumber(0, 10 - ship.length);
+			}
+			
+			let coords = [];
+			for (let i=0; i<ship.length; i++) {
+				if (horizontal) {
+					coords.push([y, x + i]);
+				} else {
+					coords.push([y + i, x]);
+				}
+			}
+
+			let new_ship;
+			try {
+				new_ship = Ship(ship.type, ship.length, coords);
+			} catch (error) {
+				throw new Error(error.message);
+			}
+			
+			placed_ships.set(ship.type, new_ship);
+			coords.forEach( coord => {
+				placed_cells.set(JSON.stringify(coord), new_ship);
+			});
+		}
+
 		return true;
 	}
 
