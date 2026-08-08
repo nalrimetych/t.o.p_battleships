@@ -36,9 +36,6 @@ function BoardDOM(boardSelector, player) {
 
 		board.querySelectorAll('.ship').forEach(ship => ship.remove());
 
-
-
-
 		let positions = player.board.getPositions();
 
 		let ships_positions = {
@@ -103,30 +100,39 @@ function BoardDOM(boardSelector, player) {
 		});
 	}
 
-	function boardInit(gameState, fog) {
+	function boardInit(game) {
 		board.addEventListener('click', (e) => {
-			if (gameState.isOver) return;
+			if (game.gameState.isOver) return;
 			const cell = e.target.closest('div');
 			if (!cell || !board.contains(cell) || cell == board) return;
-			if (gameState.curr == player) return;
+			if (game.gameState.curr == player) return;
 			
-			let misses = player.board.getMisses();
-			let hits   = player.board.getHits();
-
 			const y = Number(e.target.dataset.y);
 			const x = Number(e.target.dataset.x);
+
+			let misses = player.board.getMisses();
+			let hits   = player.board.getHits();
 
 			if (misses.has(JSON.stringify([y, x])) || 
 				hits.has(JSON.stringify([y, x]))) return;
 
 			player.board.receiveAttack(y, x);
-			
-			[gameState.curr, gameState.next] = [gameState.next, gameState.curr];
 
-			displayBoard(fog);
-			
+			[game.gameState.curr, game.gameState.next] = [game.gameState.next, game.gameState.curr];
+
+			render();
+
 			if (player.board.shipsAllSunk()) {
-				gameOver(gameState);	
+				gameOver(game.gameState);	
+			}
+
+			let turnSuccess = game.botsTurn();
+			while (!turnSuccess) {
+				turnSuccess = game.botsTurn();
+			}
+			render();
+			if (turnSuccess.gameOver) {
+				gameOver(game.gameState);
 			}
 		});
 	}
@@ -143,6 +149,12 @@ function BoardDOM(boardSelector, player) {
 	};
 }
 
+function render() {
+	playerDOM.displayBoard(false);
+	computahDOM.displayBoard(false);
+
+}
+
 function gameOver() {
 	let game_over = document.querySelector('.game_over');
 	game_over.classList.add('active');
@@ -155,11 +167,11 @@ game.populateTemporary();
 let playerDOM = BoardDOM('.p1_board', game.p1);
 let computahDOM = BoardDOM('.p2_board', game.p2);
 
-playerDOM.boardInit(game.gameState, false);
-computahDOM.boardInit(game.gameState, true);
+playerDOM.boardInit(game);
+computahDOM.boardInit(game);
 
 playerDOM.displayBoard(false);
-computahDOM.displayBoard(true);
+computahDOM.displayBoard(false);
 
 
 let restart = document.querySelector('.restart');
@@ -176,7 +188,7 @@ restart.addEventListener('click', (e) => {
 	game.gameState.next = game.p2;
 	
 	playerDOM.displayBoard(false);
-	computahDOM.displayBoard(true);
+	computahDOM.displayBoard(false);
 });
 
 

@@ -42,9 +42,35 @@ function Game(mode) {
 		]);
 
 
-		p2.board.place
+		p2.board.randomShipsPlacement();
 
 		//////////////////////////////////////////////////////////////
+	}
+
+	function botsTurn() {
+		if (gameState.isOver) return;
+
+		let guess = gameState.curr.botsGuess();
+
+		let y = guess[0];
+		let x = guess[1];
+		let player = gameState.next;
+
+		let misses = player.board.getMisses();
+		let hits   = player.board.getHits();
+
+		if (misses.has(JSON.stringify([y, x])) || 
+			hits.has(JSON.stringify([y, x]))) return false;
+
+		player.board.receiveAttack(y, x);
+
+		[gameState.curr, gameState.next] = [gameState.next, gameState.curr];
+
+		return {
+			attackedPlayer: player,
+			guess: [y, x],
+			gameOver: player.board.shipsAllSunk(),
+		}
 	}
 
 
@@ -53,6 +79,7 @@ function Game(mode) {
 		p2,
 		gameState,
 		populateTemporary,
+		botsTurn,
 	};
 }
 
