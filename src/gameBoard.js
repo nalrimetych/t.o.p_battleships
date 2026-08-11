@@ -64,12 +64,15 @@ function GameBoard() {
 	}
 
 	function checkParkingSpot(horizontal, y, x, length) {
+		if ((horizontal && x + length > 10) || (horizontal && x + length > 10)) {
+			return false;
+		}
 		for (let i=0; i<length; i++) {
 			if (placed_cells.has(JSON.stringify( horizontal ? [y, x + i] : [y + i, x] ))) {
-				return true;
+				return false;
 			}
 		}
-		return false;
+		return true;
 	}
 
 	function randomShipsPlacement() {
@@ -87,7 +90,7 @@ function GameBoard() {
 			let y = getRandomNumber(0, 10 - ship.length);
 			let x = getRandomNumber(0, 10 - ship.length);
 		
-			while (checkParkingSpot(horizontal, y, x, ship.length)) {
+			while (!checkParkingSpot(horizontal, y, x, ship.length)) {
 				y = getRandomNumber(0, 10 - ship.length);
 				x = getRandomNumber(0, 10 - ship.length);
 			}
@@ -148,6 +151,7 @@ function GameBoard() {
 		getShips,
 		getHits,
 		reset,
+		checkParkingSpot,
 	};
 }
 

@@ -6,46 +6,11 @@ function Game(mode) {
 	let p2 = Player('computah');
 
 	let gameState = {
+		phase: 'placement', // placement, playing, gameover
 		curr: p1,
 		next: p2,
-		isOver: false,
 	};
 
-	function populateTemporary() {
-		//temporary shit////////////////////////////////////////////////////////////
-		p1.board.placeShip('carrier', [
-			[0,0],
-			[0,1],
-			[0,2],
-			[0,3],
-			[0,4]
-		]);
-		p1.board.placeShip('battleship', [
-			[1,0],
-			[1,1],
-			[1,2],
-			[1,3]
-		]);
-		p1.board.placeShip('destroyer', [
-			[2,0],
-			[2,1],
-			[2,2]
-		]);
-		p1.board.placeShip('submarine', [
-			[3,0],
-			[3,1],
-			[3,2]
-		]);
-		p1.board.placeShip('patrol_boat', [
-			[4,0],
-			[4,1]
-		]);
-
-
-		p2.board.randomShipsPlacement();
-
-		//////////////////////////////////////////////////////////////
-	}
 
 	function botsTurn() {
 		if (gameState.isOver) return;
@@ -78,7 +43,6 @@ function Game(mode) {
 		p1,
 		p2,
 		gameState,
-		populateTemporary,
 		botsTurn,
 	};
 }
